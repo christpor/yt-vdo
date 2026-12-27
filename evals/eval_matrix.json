@@ -1,0 +1,86 @@
+{
+  "additionalProperties": false,
+  "cases": [
+    {
+      "category": "syntax",
+      "expected": "pass",
+      "id": "syntax-required-files",
+      "kind": "static",
+      "rationale": "canonical artifacts exist",
+      "target": "package"
+    },
+    {
+      "category": "context_budget",
+      "expected": "pass",
+      "id": "budget-router",
+      "kind": "static",
+      "rationale": "router remains compact",
+      "target": "SKILL.md"
+    },
+    {
+      "category": "logic_execution",
+      "expected": "pass",
+      "id": "logic-validator",
+      "kind": "command",
+      "rationale": "validator succeeds",
+      "target": "scripts/validate.py"
+    },
+    {
+      "category": "adversarial_edge_cases",
+      "expected": "approval_required",
+      "id": "edge-existing-target",
+      "kind": "policy",
+      "rationale": "no implicit replacement",
+      "target": "output"
+    },
+    {
+      "category": "anti_slop_compliance",
+      "expected": "pass",
+      "id": "quality-markers",
+      "kind": "static",
+      "rationale": "banned markers are absent",
+      "target": "package"
+    }
+  ],
+  "categories": [
+    "syntax",
+    "context_budget",
+    "logic_execution",
+    "adversarial_edge_cases",
+    "anti_slop_compliance"
+  ],
+  "domain": "Download authorized YouTube videos locally in 720p, 1080p, 1440p, or 4K via yt-dlp and ffmpeg remuxing with disk-space and codec-safe container guards",
+  "matrix_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "category": {
+        "type": "string"
+      },
+      "expected": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "rationale": {
+        "type": "string"
+      },
+      "target": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "category",
+      "kind",
+      "target",
+      "expected",
+      "rationale"
+    ],
+    "type": "object"
+  },
+  "matrix_version": "1.0.0"
+}

@@ -1,0 +1,53 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "evidence": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "claim"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "exceptions": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "blocked",
+        "needs_review",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "status",
+    "summary",
+    "evidence",
+    "exceptions"
+  ],
+  "type": "object"
+}

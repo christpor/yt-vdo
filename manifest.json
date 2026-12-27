@@ -1,0 +1,84 @@
+{
+  "additionalProperties": false,
+  "contract_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "acceptance_checks": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "artifacts": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "constraints": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "inputs": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "objective": {
+        "type": "string"
+      },
+      "request_id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "request_id",
+      "objective",
+      "inputs",
+      "constraints",
+      "artifacts",
+      "acceptance_checks"
+    ],
+    "type": "object"
+  },
+  "description": "Download authorized YouTube videos locally in 720p, 1080p, 1440p, or 4K via yt-dlp and ffmpeg remuxing with disk-space and codec-safe container guards.",
+  "manifest_version": "1.0.0",
+  "name": "yt-vdo",
+  "non_goals": [
+    "bypassing DRM, paywalls, members-only streams, or anti-bot challenges",
+    "collecting or uploading browser cookies or account credentials",
+    "CPU-heavy video re-encoding when stream remuxing suffices",
+    "hosted cloud conversion servers or ad-supported proxy scraping"
+  ],
+  "token_budget": {
+    "measurement": "whitespace_delimited",
+    "router_max_tokens": 400
+  },
+  "tool_bindings": {
+    "allowed": [
+      "filesystem",
+      "python3",
+      "yt-dlp",
+      "ffmpeg",
+      "ffprobe"
+    ],
+    "approval_required": [
+      "external_write",
+      "payment",
+      "publication",
+      "deletion"
+    ]
+  },
+  "triggers": [
+    "yt-vdo",
+    "/yt-vdo",
+    "youtube to video",
+    "download youtube 4k",
+    "download youtube 1080p",
+    "youtube to mkv",
+    "youtube to mp4"
+  ]
+}
