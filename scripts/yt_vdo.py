@@ -150,6 +150,8 @@ def check_dependencies() -> dict[str, Any]:
                 [path, version_flag],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=10,
                 check=False,
             )
@@ -226,6 +228,8 @@ def probe_video(video_path: Path) -> dict[str, Any]:
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=15,
         check=False,
     )
@@ -271,6 +275,17 @@ def load_telegram_creds(env_file: Path | None = None) -> tuple[str, str]:
     return token, chat_id
 
 
+def _configure_utf8_stdio() -> None:
+    """Ensure UTF-8 JSON output on Windows terminals (default cp1252)."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except Exception:  # pragma: no cover - defensive
+                pass
+
+
 def _redact(text: str, secret: str) -> str:
     return text.replace(secret, "[REDACTED]") if secret else text
 
@@ -288,7 +303,7 @@ def send_telegram_video(
             ),
         }
 
-    curl_bin = shutil.which("curl")
+    curl_bin = shutil.which("curl.exe") or shutil.which("curl")
     if not curl_bin:
         return {"status": "fail", "error": "curl is required for --telegram delivery."}
 
@@ -314,7 +329,7 @@ def send_telegram_video(
         cmd.extend(["-F", f"duration={info['duration_sec']}"])
 
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180, check=False)
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180, check=False)
     except subprocess.TimeoutExpired:
         return {"status": "fail", "error": "Telegram upload timed out after 180s."}
 
@@ -396,6 +411,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _configure_utf8_stdio()
     args = parse_args(argv)
 
     if args.check_deps:
@@ -429,6 +445,8 @@ def main(argv: list[str] | None = None) -> int:
             [ytdlp_path, "--no-playlist", "-F", "--", canonical_url(video_id, is_short=is_short)],
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=60,
             check=False,
         )
@@ -506,6 +524,8 @@ def main(argv: list[str] | None = None) -> int:
             cmd,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=args.timeout_sec,
             check=False,
         )

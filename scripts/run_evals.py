@@ -16,7 +16,7 @@ def main() -> int:
     parser.add_argument("--refresh-baseline", action="store_true")
     args = parser.parse_args()
     target = Path(args.target).resolve()
-    validation = subprocess.run([sys.executable, str(target / "scripts" / "validate.py"), "--target", str(target)], capture_output=True, text=True)
+    validation = subprocess.run([sys.executable, str(target / "scripts" / "validate.py"), "--target", str(target)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     try:
         report = json.loads(validation.stdout)
     except json.JSONDecodeError:
@@ -26,7 +26,7 @@ def main() -> int:
     func_ok = True
     func_detail = "no functional test file"
     if func_test.is_file():
-        ft = subprocess.run([sys.executable, str(func_test)], capture_output=True, text=True)
+        ft = subprocess.run([sys.executable, str(func_test)], capture_output=True, text=True, encoding="utf-8", errors="replace")
         func_ok = ft.returncode == 0
         func_detail = "pass" if func_ok else (ft.stderr.strip()[-300:] or "functional tests failed")
 

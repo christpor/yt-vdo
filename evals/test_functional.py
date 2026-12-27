@@ -109,7 +109,34 @@ class TestYtVdoSkill(unittest.TestCase):
         payload = json.loads(mock_print.call_args[0][0])
         self.assertEqual(payload["status"], "dry_run")
         self.assertTrue(payload["is_short"])
-        self.assertTrue(payload["output_dir"].endswith("/shorts"))
+        self.assertEqual(Path(payload["output_dir"]).name, "shorts")
+
+    def test_windows_utf8_and_curl_exe_fallback(self) -> None:
+        import io
+
+        buf = io.BytesIO()
+        cp1252_stdout = io.TextIOWrapper(buf, encoding="cp1252")
+        with mock.patch("sys.stdout", cp1252_stdout):
+            yt_vdo._configure_utf8_stdio()
+            rc = yt_vdo.emit_json({"title": "វីដេអូខ្មែរ • 動画"})
+            cp1252_stdout.flush()
+        self.assertEqual(rc, 0)
+        parsed = json.loads(buf.getvalue().decode("utf-8"))
+        self.assertEqual(parsed["title"], "វីដេអូខ្មែរ • 動画")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            vdo = Path(tmp) / "clip.mp4"
+            vdo.write_bytes(b"abc")
+            fake_proc = mock.Mock(returncode=0, stdout='{"ok": true, "result": {"message_id": 9}}', stderr="")
+            with mock.patch(
+                "yt_vdo.shutil.which",
+                side_effect=lambda name: "C:/Windows/System32/curl.exe" if name == "curl.exe" else None,
+            ):
+                with mock.patch("yt_vdo.subprocess.run", return_value=fake_proc) as mock_run:
+                    res = yt_vdo.send_telegram_video(vdo, "TOK", "CHAT")
+            self.assertEqual(res["status"], "pass")
+            self.assertEqual(mock_run.call_args[0][0][0], "C:/Windows/System32/curl.exe")
+            self.assertEqual(mock_run.call_args[1].get("encoding"), "utf-8")
 
     def test_check_deps_reports_json(self) -> None:
         with mock.patch("builtins.print") as mock_print:
