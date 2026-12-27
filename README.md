@@ -2,25 +2,25 @@
 
 # yt-vdo
 
-Paste a YouTube link. Get a crisp offline video — up to 4K — on your computer.
+Paste a YouTube video or Short link. Get a crisp offline video — up to 4K — organized cleanly on your computer.
 
 No ads. No slow re-encoding. No bloated web converters.
 
 ## Just ask your agent
 
-Once `yt-vdo` is installed in your AI coding agent, just talk to it naturally:
-
-- *"Download this video in 1080p mp4: `https://youtu.be/<VIDEO_ID>`"*
-- *"Save this video in 4K mkv"*
-- *"Show me what resolutions are available before downloading"*
-- *"Grab this video with English subtitles"*
+- **Paste just a link:** your agent gives you simple tap-to-pick options for **quality** (`720p` / `1080p` / `4K`), **folder**, and **Telegram**.
+- **Tell it what you want upfront:** it skips the questions and runs right away.
+  - *"Download this Short in 1080p mp4 and send to my Telegram"*
+  - *"Save this video in 4K mkv"*
+  - *"Put this in my Movies folder with English subtitles"*
 
 ## What you get
 
-- **Up to 4K, zero re-encoding:** Downloads video and audio separately and merges them cleanly with `ffmpeg` in seconds.
-- **Smart containers:** Uses `mkv` for lossless 4K VP9/AV1, and `mp4` (H.264/AAC) when you need phone or editor compatibility.
-- **Safe on your laptop:** Checks free disk space first (stops below 2 GB free) and caps file sizes by default.
-- **100% local & private:** Runs directly on your computer with `yt-dlp` and `ffmpeg`.
+- **Shorts & long videos:** Keeps vertical Shorts (`1080x1920`) sharp instead of downgrading them.
+- **Up to 4K, zero re-encoding:** Merges video + audio with `ffmpeg` in seconds.
+- **Auto-organized folders:** Saves into `~/Videos/yt-vdo/shorts/` and `~/Videos/yt-vdo/videos/` (or any folder you pick).
+- **Optional Telegram delivery:** Sends playable video (`supports_streaming=true`) within Telegram's 50 MB Bot API limit.
+- **Safe on your laptop:** Checks free disk space first (`>= 2 GB` free) and caps file sizes by default.
 
 ## Setup
 
@@ -35,26 +35,27 @@ brew install ffmpeg yt-dlp python3
 ```
 
 <details>
-<summary>For developers (manual CLI and tests)</summary>
+<summary>For developers (manual CLI, Telegram .env, and tests)</summary>
 
 ```bash
 # Check local tools
 python3 scripts/yt_vdo.py --check-deps
 
-# Preview command + free disk check without downloading
-python3 scripts/yt_vdo.py "https://youtu.be/<VIDEO_ID>" --quality 4k --dry-run
+# Preview command + auto folder + free disk check
+python3 scripts/yt_vdo.py "https://www.youtube.com/shorts/<ID>" --quality 1080 --dry-run
 
 # List available resolutions/codecs
 python3 scripts/yt_vdo.py "https://youtu.be/<VIDEO_ID>" --list-formats
 
-# 1080p MP4 (phone / QuickTime / editor friendly)
+# 1080p MP4 (phone / QuickTime / editor / Telegram friendly)
 python3 scripts/yt_vdo.py "https://youtu.be/<VIDEO_ID>" --quality 1080 --container mp4
 
 # 4K MKV (lossless VP9/AV1 remux)
 python3 scripts/yt_vdo.py "https://youtu.be/<VIDEO_ID>" --quality 4k --container mkv
 
-# Embed English subtitles
-python3 scripts/yt_vdo.py "https://youtu.be/<VIDEO_ID>" --quality 1080 --subtitles
+# Optional Telegram delivery (copy .env.example to .env first; 50 MB limit)
+cp .env.example .env
+python3 scripts/yt_vdo.py "https://www.youtube.com/shorts/<ID>" --quality 720 --container mp4 --telegram --env-file .env
 
 # Run validator, evals, and unit tests
 python3 scripts/validate.py --target .
@@ -66,8 +67,8 @@ python3 -m unittest evals/test_functional.py -v
 
 ## Docs
 
-- [SKILL.md](SKILL.md) — Compact agent router
-- [references/01-mental-model.md](references/01-mental-model.md) — Why `mkv` beats `mp4` for 4K
+- [SKILL.md](SKILL.md) — Compact agent router + smart `ask_question` flow
+- [references/01-mental-model.md](references/01-mental-model.md) — Shorts, 4K, and `mkv` vs `mp4`
 - [references/02-execution-runbook.md](references/02-execution-runbook.md) — Step-by-step usage
 - [references/03-security-and-edge.md](references/03-security-and-edge.md) — Safety limits and error handling
 

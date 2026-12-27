@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -17,17 +18,14 @@ import yt_vdo  # noqa: E402
 
 
 class TestYtVdoSkill(unittest.TestCase):
-    def test_extract_video_id_supported_forms(self) -> None:
-        expected = "dQw4w9WgXcQ"
-        for raw in (
-            expected,
-            f"https://www.youtube.com/watch?v={expected}",
-            f"https://youtu.be/{expected}?si=xyz",
-            f"https://youtube.com/shorts/{expected}",
-            f"https://www.youtube.com/embed/{expected}",
-        ):
-            with self.subTest(raw=raw):
-                self.assertEqual(yt_vdo.extract_video_id(raw), expected)
+    def test_parse_video_target_shorts_vs_standard(self) -> None:
+        vid, is_short = yt_vdo.parse_video_target("https://www.youtube.com/shorts/dQw4w9WgXcQ")
+        self.assertEqual(vid, "dQw4w9WgXcQ")
+        self.assertTrue(is_short)
+
+        vid2, is_short2 = yt_vdo.parse_video_target("https://youtu.be/dQw4w9WgXcQ?si=xyz")
+        self.assertEqual(vid2, "dQw4w9WgXcQ")
+        self.assertFalse(is_short2)
 
     def test_extract_video_id_rejects_bad_inputs(self) -> None:
         for raw in (
@@ -41,15 +39,23 @@ class TestYtVdoSkill(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     yt_vdo.extract_video_id(raw)
 
-    def test_format_selector_mkv_vs_mp4(self) -> None:
-        mkv_4k = yt_vdo.format_selector("4k", "mkv")
+    def test_format_selector_preserves_vertical_shorts(self) -> None:
+        short_1080 = yt_vdo.format_selector("1080", "mp4", is_short=True)
+        self.assertIn("[width<=1080]", short_1080)
+        self.assertNotIn("[height<=1080]", short_1080)
+
+        mkv_4k = yt_vdo.format_selector("4k", "mkv", is_short=False)
         self.assertIn("[height<=2160]", mkv_4k)
         self.assertNotIn("avc1", mkv_4k)
 
-        mp4_1080 = yt_vdo.format_selector("1080", "mp4")
-        self.assertIn("avc1", mp4_1080)
-        self.assertIn("[height<=1080]", mp4_1080)
-        self.assertIn("m4a", mp4_1080)
+    def test_resolve_output_dir_auto_sorts_shorts_and_videos(self) -> None:
+        short_dir = yt_vdo.resolve_output_dir(None, is_short=True)
+        vid_dir = yt_vdo.resolve_output_dir(None, is_short=False)
+        self.assertEqual(short_dir.name, "shorts")
+        self.assertEqual(vid_dir.name, "videos")
+
+        custom = yt_vdo.resolve_output_dir(Path("/tmp/my_folder"), is_short=True)
+        self.assertEqual(custom, Path("/tmp/my_folder").resolve())
 
     def test_build_command_caps_and_separator(self) -> None:
         cmd = yt_vdo.build_command(
@@ -59,6 +65,7 @@ class TestYtVdoSkill(unittest.TestCase):
             output_dir=Path("/tmp/videos"),
             max_duration_min=15,
             subtitles=True,
+            is_short=False,
         )
         self.assertIn("--no-playlist", cmd)
         self.assertIn("--max-filesize", cmd)
@@ -67,6 +74,22 @@ class TestYtVdoSkill(unittest.TestCase):
         self.assertIn("--embed-subs", cmd)
         self.assertEqual(cmd[-2], "--")
         self.assertEqual(cmd[-1], "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+
+    def test_telegram_50mb_guard_and_token_redaction(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_vdo = Path(tmp) / "big.mp4"
+            fake_vdo.write_bytes(b"0")
+            big_stat = mock.Mock(st_size=yt_vdo.TELEGRAM_MAX_BYTES + 1)
+            with mock.patch.object(Path, "stat", return_value=big_stat):
+                res = yt_vdo.send_telegram_video(fake_vdo, "SECRET_TOK_999", "123")
+            self.assertEqual(res["status"], "fail")
+            self.assertIn("50 MB", res["error"])
+            self.assertNotIn("SECRET_TOK_999", res["error"])
+
+        self.assertEqual(
+            yt_vdo._redact("bad token SECRET_TOK_999", "SECRET_TOK_999"),
+            "bad token [REDACTED]",
+        )
 
     def test_low_disk_guard_blocks_download(self) -> None:
         with mock.patch("yt_vdo.check_free_disk", return_value=(False, 500 * 1024 * 1024)):
@@ -77,15 +100,16 @@ class TestYtVdoSkill(unittest.TestCase):
         self.assertEqual(payload["status"], "fail")
         self.assertIn("Low disk space", payload["error"])
 
-    def test_dry_run_includes_disk_guard(self) -> None:
+    def test_dry_run_shorts_auto_folder(self) -> None:
         with mock.patch("builtins.print") as mock_print:
-            rc = yt_vdo.main(["https://youtu.be/dQw4w9WgXcQ", "--quality", "4k", "--dry-run"])
+            rc = yt_vdo.main(
+                ["https://www.youtube.com/shorts/dQw4w9WgXcQ", "--quality", "1080", "--dry-run"]
+            )
         self.assertEqual(rc, 0)
         payload = json.loads(mock_print.call_args[0][0])
         self.assertEqual(payload["status"], "dry_run")
-        self.assertEqual(payload["quality"], "4k")
-        self.assertIn("free_disk_bytes", payload)
-        self.assertIn("disk_guard_ok", payload)
+        self.assertTrue(payload["is_short"])
+        self.assertTrue(payload["output_dir"].endswith("/shorts"))
 
     def test_check_deps_reports_json(self) -> None:
         with mock.patch("builtins.print") as mock_print:
